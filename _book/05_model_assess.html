@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.26">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; 模型评估与优化 – 数据挖掘与机器学习课程讲义</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./09_ts.html" rel="next">
+<link href="./04_supervised.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-587c61ba64f3a5504c4d52d930310e48.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-70a47bd5681a7291082a5b9f83d58762.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./05_model_assess.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">模型评估与优化</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">数据挖掘与机器学习课程讲义</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">前言</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01_ml_basic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">机器学习基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab02_data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">金融数据获取与数据分析基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03_supervised.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">监督学习（上）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04_supervised.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监督学习（下）</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05_model_assess.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">模型评估与优化</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09_ts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">时间序列监督学习</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lab03_titanic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">泰坦尼克号生存预测实践</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06_credit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">信用评分理论基础</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07_unsupervised.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">非监督学习技术概览及其金融应用</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07_cluster.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">非监督学习：聚类 (Clustering)</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09_dimension.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">非监督学习：降维 (Dimensionality Reduction)</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./project1_LC.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">项目1：借贷违约风险评估</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">目录</h2>
+   
+  <ul>
+  <li><a href="#模型评估与优化" id="toc-模型评估与优化" class="nav-link active" data-scroll-target="#模型评估与优化"><span class="header-section-number">6.1</span> 模型评估与优化</a>
+  <ul class="collapse">
+  <li><a href="#为什么需要评估模型" id="toc-为什么需要评估模型" class="nav-link" data-scroll-target="#为什么需要评估模型"><span class="header-section-number">6.1.1</span> 为什么需要评估模型？</a></li>
+  <li><a href="#评估指标" id="toc-评估指标" class="nav-link" data-scroll-target="#评估指标"><span class="header-section-number">6.1.2</span> 评估指标</a></li>
+  <li><a href="#交叉验证-cross-validation" id="toc-交叉验证-cross-validation" class="nav-link" data-scroll-target="#交叉验证-cross-validation"><span class="header-section-number">6.1.3</span> 交叉验证 (Cross-Validation)</a></li>
+  <li><a href="#超参数调优-hyperparameter-tuning" id="toc-超参数调优-hyperparameter-tuning" class="nav-link" data-scroll-target="#超参数调优-hyperparameter-tuning"><span class="header-section-number">6.1.4</span> 超参数调优 (Hyperparameter Tuning)</a></li>
+  </ul></li>
+  <li><a href="#模型优化策略" id="toc-模型优化策略" class="nav-link" data-scroll-target="#模型优化策略"><span class="header-section-number">6.2</span> 模型优化策略</a></li>
+  <li><a href="#正则化-regularization" id="toc-正则化-regularization" class="nav-link" data-scroll-target="#正则化-regularization"><span class="header-section-number">6.3</span> 正则化 (Regularization)</a></li>
+  <li><a href="#总结" id="toc-总结" class="nav-link" data-scroll-target="#总结"><span class="header-section-number">6.4</span> 总结</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">模型评估与优化</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="模型评估与优化" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="模型评估与优化"><span class="header-section-number">6.1</span> 模型评估与优化</h2>
+<section id="为什么需要评估模型" class="level3" data-number="6.1.1">
+<h3 data-number="6.1.1" class="anchored" data-anchor-id="为什么需要评估模型"><span class="header-section-number">6.1.1</span> 为什么需要评估模型？</h3>
+<ul>
+<li><strong>避免过拟合与欠拟合</strong>: 模型可能在训练数据上表现很好，但在未见过的数据上表现很差 (过拟合)，或者模型可能无法捕捉到数据中的基本模式 (欠拟合)。</li>
+<li><strong>选择最佳模型</strong>: 当我们尝试不同的模型或模型配置时，我们需要一种方法来比较它们的性能并选择最佳模型。</li>
+<li><strong>了解模型性能</strong>: 评估可以帮助我们了解模型在不同情况下的表现，例如在不同的数据子集或不同的任务上。</li>
+<li><strong>指导模型改进</strong>: 评估结果可以帮助我们识别模型的弱点，并指导我们如何改进模型。</li>
+</ul>
+</section>
+<section id="评估指标" class="level3" data-number="6.1.2">
+<h3 data-number="6.1.2" class="anchored" data-anchor-id="评估指标"><span class="header-section-number">6.1.2</span> 评估指标</h3>
+<p>评估指标的选择取决于具体的机器学习任务类型。</p>
+<section id="分类模型评估指标" class="level4" data-number="6.1.2.1">
+<h4 data-number="6.1.2.1" class="anchored" data-anchor-id="分类模型评估指标"><span class="header-section-number">6.1.2.1</span> 分类模型评估指标</h4>
+<ul>
+<li><p><strong>准确率 (Accuracy)</strong>: 分类正确的样本数占总样本数的比例。</p>
+<ul>
+<li>适用于类别分布均衡的数据集。</li>
+<li>当类别不平衡时，准确率可能会产生误导。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Accuracy} = \frac{\text{正确分类的样本数}}{\text{总样本数}}
+  \]</span></p></li>
+<li><p><strong>精确率 (Precision)</strong>: 预测为正例的样本中，真正例的比例。</p>
+<ul>
+<li>关注模型预测正例的准确性。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Precision} = \frac{TP}{TP + FP}
+  \]</span></p>
+<ul>
+<li>TP (True Positive): 真正例，模型预测为正例，实际也是正例。</li>
+<li>FP (False Positive): 假正例，模型预测为正例，实际是负例。</li>
+</ul></li>
+<li><p><strong>召回率 (Recall)</strong>: 所有实际正例中，被模型正确预测为正例的比例。</p>
+<ul>
+<li>关注模型发现所有正例的能力。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Recall} = \frac{TP}{TP + FN}
+  \]</span></p>
+<ul>
+<li>FN (False Negative): 假负例，模型预测为负例，实际是正例。</li>
+</ul></li>
+<li><p><strong>F1 分数 (F1-Score)</strong>: 精确率和召回率的调和平均值。</p>
+<ul>
+<li>综合考虑精确率和召回率。</li>
+<li>当精确率和召回率都很重要时，F1 分数是一个很好的指标。</li>
+</ul>
+<p><span class="math display">\[
+  \text{F1-Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}
+  \]</span></p></li>
+<li><p><strong>AUC-ROC 曲线</strong>: 受试者工作特征 (Receiver Operating Characteristic) 曲线下的面积。</p>
+<ul>
+<li><p>ROC 曲线描述了在不同阈值下，真正例率 (TPR) 与假正例率 (FPR) 之间的关系。</p></li>
+<li><p>AUC 值越大，模型性能越好。</p></li>
+<li><p>适用于评估二分类模型的排序能力。</p></li>
+<li><p>TPR (True Positive Rate) 或 灵敏度 (Sensitivity): <span class="math inline">\(\frac{TP}{TP + FN}\)</span>， 等于召回率 (Recall)。</p></li>
+<li><p>FPR (False Positive Rate): <span class="math inline">\(\frac{FP}{FP + TN}\)</span></p></li>
+<li><p>TN (True Negative): 真负例，模型预测为负例，实际也是负例。</p></li>
+</ul></li>
+<li><p><strong>混淆矩阵 (Confusion Matrix)</strong>: 总结分类模型预测结果的表格。</p>
+<ul>
+<li>可以直观地看到模型在每个类别上的预测情况。</li>
+<li>可以用于计算精确率、召回率、F1 分数等指标。</li>
+</ul></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 39%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>预测为正例 (Positive Prediction)</th>
+<th>预测为负例 (Negative Prediction)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>实际正例 (Actual Positive)</strong></td>
+<td>TP</td>
+<td>FN</td>
+</tr>
+<tr class="even">
+<td><strong>实际负例 (Actual Negative)</strong></td>
+<td>FP</td>
+<td>TN</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="回归模型评估指标" class="level4" data-number="6.1.2.2">
+<h4 data-number="6.1.2.2" class="anchored" data-anchor-id="回归模型评估指标"><span class="header-section-number">6.1.2.2</span> 回归模型评估指标</h4>
+<ul>
+<li><p><strong>均方误差 (Mean Squared Error, MSE)</strong>: 预测值与真实值之差的平方的平均值。</p>
+<ul>
+<li>对误差进行平方，可以放大误差较大的样本的影响。</li>
+<li>MSE 越小，模型性能越好。</li>
+</ul>
+<p><span class="math display">\[
+  \text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+  \]</span></p>
+<ul>
+<li><span class="math inline">\(y_i\)</span>: 第 <span class="math inline">\(i\)</span> 个样本的真实值。</li>
+<li><span class="math inline">\(\hat{y}_i\)</span>: 第 <span class="math inline">\(i\)</span> 个样本的预测值。</li>
+<li><span class="math inline">\(n\)</span>: 样本总数。</li>
+</ul></li>
+<li><p><strong>均绝对误差 (Mean Absolute Error, MAE)</strong>: 预测值与真实值之差的绝对值的平均值。</p>
+<ul>
+<li>对误差取绝对值，可以避免正负误差相互抵消。</li>
+<li>MAE 越小，模型性能越好。</li>
+<li>对异常值 (outlier) 不敏感。</li>
+</ul>
+<p><span class="math display">\[
+  \text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |y_i - \hat{y}_i|
+  \]</span></p></li>
+<li><p><strong>均方根误差 (Root Mean Squared Error, RMSE)</strong>: 均方误差的平方根。</p>
+<ul>
+<li>与 MSE 类似，但 RMSE 的量纲与原始数据一致，更易于解释。</li>
+<li>RMSE 越小，模型性能越好。</li>
+</ul>
+<p><span class="math display">\[
+  \text{RMSE} = \sqrt{\text{MSE}} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}
+  \]</span></p></li>
+<li><p><strong>R 平方 (R-squared)</strong>: 模型解释的方差比例。</p>
+<ul>
+<li>取值范围为 <span class="math inline">\([0, 1]\)</span>，值越大，模型拟合程度越好。</li>
+<li><span class="math inline">\(R^2 = 1\)</span> 表示模型完美拟合数据。</li>
+<li><span class="math inline">\(R^2 = 0\)</span> 表示模型性能与使用均值作为预测值相当。</li>
+<li>可以用于评估模型对数据方差的解释能力。</li>
+</ul>
+<p><span class="math display">\[
+  R^2 = 1 - \frac{SS_{res}}{SS_{tot}} = 1 - \frac{\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} (y_i - \bar{y})^2}
+  \]</span></p>
+<ul>
+<li><span class="math inline">\(SS_{res}\)</span>: 残差平方和 (Sum of Squares of Residuals)，即 <span class="math inline">\(\sum_{i=1}^{n} (y_i - \hat{y}_i)^2\)</span>。</li>
+<li><span class="math inline">\(SS_{tot}\)</span>: 总平方和 (Total Sum of Squares)，即 <span class="math inline">\(\sum_{i=1}^{n} (y_i - \bar{y})^2\)</span>。</li>
+<li><span class="math inline">\(\bar{y}\)</span>: 真实值的均值。</li>
+</ul></li>
+</ul>
+</section>
+</section>
+<section id="交叉验证-cross-validation" class="level3" data-number="6.1.3">
+<h3 data-number="6.1.3" class="anchored" data-anchor-id="交叉验证-cross-validation"><span class="header-section-number">6.1.3</span> 交叉验证 (Cross-Validation)</h3>
+<ul>
+<li><strong>目的</strong>: 更可靠地评估模型的泛化能力，避免模型在特定数据集划分上的偶然性。</li>
+<li><strong>基本思想</strong>: 将数据集分成若干份，轮流使用其中一份作为验证集，其余作为训练集进行模型训练和评估。</li>
+<li><strong>常用方法</strong>:
+<ul>
+<li><strong>k 折交叉验证 (k-Fold Cross-Validation)</strong>: 将数据集分成 k 份，每次使用其中 1 份作为验证集，其余 k-1 份作为训练集，重复 k 次。最终评估结果是 k 次评估结果的平均值。</li>
+<li><strong>留一交叉验证 (Leave-One-Out Cross-Validation, LOOCV)</strong>: k 折交叉验证的特殊情况，k 等于样本总数。每次只使用一个样本作为验证集，其余样本作为训练集。</li>
+<li><strong>分层 k 折交叉验证 (Stratified k-Fold Cross-Validation)</strong>: 在 k 折交叉验证的基础上，保证每个 fold 中各类别样本的比例与原始数据集中的比例大致相同。适用于类别不平衡的数据集。</li>
+</ul></li>
+</ul>
+</section>
+<section id="超参数调优-hyperparameter-tuning" class="level3" data-number="6.1.4">
+<h3 data-number="6.1.4" class="anchored" data-anchor-id="超参数调优-hyperparameter-tuning"><span class="header-section-number">6.1.4</span> 超参数调优 (Hyperparameter Tuning)</h3>
+<ul>
+<li><strong>超参数 (Hyperparameters)</strong>: 模型训练前需要手动设置的参数，例如学习率、正则化系数、决策树的最大深度等。</li>
+<li><strong>目的</strong>: 找到最佳的超参数组合，使模型在验证集上获得最佳性能。</li>
+<li><strong>常用方法</strong>:
+<ul>
+<li><strong>网格搜索 (Grid Search)</strong>: 预先定义超参数的候选值，然后穷举所有可能的超参数组合，并在验证集上评估每种组合的性能，选择最佳组合。</li>
+<li><strong>随机搜索 (Random Search)</strong>: 在预定义的超参数空间中随机采样超参数组合，并在验证集上评估性能，选择最佳组合。通常比网格搜索更高效，尤其是在超参数空间较大时。</li>
+<li><strong>贝叶斯优化 (Bayesian Optimization)</strong>: 使用贝叶斯方法建立超参数与模型性能之间的概率模型，然后根据该模型选择下一组超参数进行评估，以更有效地找到最佳超参数组合。</li>
+</ul></li>
+</ul>
+</section>
+</section>
+<section id="模型优化策略" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="模型优化策略"><span class="header-section-number">6.2</span> 模型优化策略</h2>
+<ul>
+<li><strong>特征工程 (Feature Engineering)</strong>: 通过对原始特征进行转换、组合或选择，创建更有效的特征，以提高模型性能。
+<ul>
+<li><strong>特征转换</strong>: 例如，对数值特征进行标准化、归一化、对数变换、Box-Cox 变换等，使特征更符合模型假设或更易于模型学习。对类别特征进行独热编码、标签编码等。</li>
+<li><strong>特征组合</strong>: 将多个特征进行组合，生成新的交叉特征，以捕捉特征之间的交互关系。例如，将年龄和收入进行组合，生成年龄*收入的特征。</li>
+<li><strong>特征选择</strong>: 从原始特征中选择最相关的特征子集，去除冗余或不相关的特征，降低模型复杂度，提高模型泛化能力。常用的特征选择方法包括过滤式 (Filter)、包裹式 (Wrapper) 和嵌入式 (Embedded) 方法。</li>
+</ul></li>
+<li><strong>模型选择 (Model Selection)</strong>: 尝试不同的机器学习模型，例如线性回归、逻辑回归、决策树、支持向量机、神经网络等，选择最适合当前任务的模型。
+<ul>
+<li><strong>模型比较</strong>: 在同一个数据集上训练不同的模型，并使用交叉验证等方法评估它们的性能，选择性能最佳的模型。</li>
+<li><strong>模型融合</strong>: 将多个不同模型的预测结果进行融合，以获得更好的预测性能。例如， stacking、blending 等集成方法。</li>
+</ul></li>
+<li><strong>集成学习 (Ensemble Learning)</strong>: 将多个弱学习器组合成一个强学习器，例如随机森林、梯度提升树 (GBDT)、XGBoost 等。集成学习通常可以提高模型的稳定性和泛化能力。
+<ul>
+<li><strong>Bagging</strong>: 例如，随机森林 (Random Forest)。通过bootstrap 采样创建多个训练集，在每个训练集上训练一个弱学习器，然后将多个弱学习器的预测结果进行平均或投票。</li>
+<li><strong>Boosting</strong>: 例如，梯度提升树 (Gradient Boosting Decision Tree, GBDT)、XGBoost、LightGBM、AdaBoost。 迭代地训练弱学习器，每个弱学习器都试图纠正前一个弱学习器的错误。最终将多个弱学习器加权组合成一个强学习器。</li>
+</ul></li>
+<li><strong>数据增强 (Data Augmentation)</strong>: 通过对训练数据进行变换 (例如旋转、平移、缩放、裁剪等)，增加训练数据的多样性，提高模型的泛化能力。
+<ul>
+<li><strong>图像数据增强</strong>: 例如，旋转、平移、缩放、裁剪、翻转、颜色变换、添加噪声等。</li>
+<li><strong>文本数据增强</strong>: 例如，同义词替换、随机插入、随机删除、回译等。</li>
+<li><strong>音频数据增强</strong>: 例如，添加噪声、时间拉伸、音调变换等。</li>
+</ul></li>
+</ul>
+</section>
+<section id="正则化-regularization" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="正则化-regularization"><span class="header-section-number">6.3</span> 正则化 (Regularization)</h2>
+<p>正则化是一种在机器学习中常用的技术，用于防止模型过拟合，提高模型的泛化能力。其基本思想是在损失函数中添加一个正则化项，以惩罚模型的复杂度。</p>
+<ul>
+<li><p><strong>L1 正则化 (Lasso Regularization)</strong>: 向损失函数添加模型权重向量的 L1 范数。</p>
+<ul>
+<li><strong>作用</strong>: 使模型权重稀疏化，产生稀疏模型，有助于特征选择。</li>
+<li><strong>特点</strong>: 可以将一部分权重压缩为 0。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Loss}_{regularized} = \text{Loss}_{original} + \lambda \sum_{i} |w_i|
+  \]</span></p>
+<ul>
+<li><span class="math inline">\(\lambda\)</span>: 正则化强度超参数。</li>
+<li><span class="math inline">\(w_i\)</span>: 模型权重。</li>
+</ul></li>
+<li><p><strong>L2 正则化 (Ridge Regularization)</strong>: 向损失函数添加模型权重向量的 L2 范数。</p>
+<ul>
+<li><strong>作用</strong>: 减小模型权重，使模型更平滑，降低模型复杂度。</li>
+<li><strong>特点</strong>: 权重趋向于变小，但不会变为 0。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Loss}_{regularized} = \text{Loss}_{original} + \lambda \sum_{i} w_i^2
+  \]</span></p></li>
+<li><p><strong>Elastic Net</strong>: 结合 L1 和 L2 正则化的方法。</p>
+<ul>
+<li><strong>作用</strong>: 结合 L1 和 L2 正则化的优点，既可以进行特征选择，又可以减小模型权重。</li>
+<li><strong>特点</strong>: 通过调节 L1 和 L2 正则化项的比例，平衡特征选择和权重衰减的效果。</li>
+</ul>
+<p><span class="math display">\[
+  \text{Loss}_{regularized} = \text{Loss}_{original} + \lambda_1 \sum_{i} |w_i| + \lambda_2 \sum_{i} w_i^2
+  \]</span></p>
+<ul>
+<li><span class="math inline">\(\lambda_1, \lambda_2\)</span>: L1 和 L2 正则化强度超参数。</li>
+</ul></li>
+<li><p><strong>Dropout</strong>: 一种在神经网络中常用的正则化技术。</p>
+<ul>
+<li><strong>原理</strong>: 在训练过程中，随机地将一部分神经元的输出置为 0。</li>
+<li><strong>作用</strong>: 强制网络学习更鲁棒的特征表示，减少神经元之间的共适应性，提高泛化能力。</li>
+<li><strong>特点</strong>: 简单有效，计算成本低，常用于深度神经网络。</li>
+</ul></li>
+<li><p><strong>Early Stopping (提前终止)</strong>: 在模型训练过程中，监控验证集上的性能指标，当验证集性能不再提升或开始下降时，提前停止训练。</p>
+<ul>
+<li><strong>原理</strong>: 随着训练的进行，模型在训练集上的性能会不断提升，但验证集上的性能可能会先提升后下降 (过拟合)。Early Stopping 旨在找到验证集性能最佳的训练迭代次数。</li>
+<li><strong>优点</strong>: 简单易用，无需额外计算，可以有效防止过拟合。</li>
+<li><strong>缺点</strong>: 可能会错过全局最优解，需要合适的验证集划分。</li>
+</ul></li>
+<li><p><strong>Batch Normalization (批量归一化)</strong>: 在神经网络的每一层输入或激活函数之前，对数据进行归一化处理。</p>
+<ul>
+<li><strong>原理</strong>: 将每一批次 (batch) 的数据归一化到均值为 0，方差为 1 的分布。</li>
+<li><strong>作用</strong>: 加速模型训练，提高训练稳定性，减轻内部协变量偏移 (Internal Covariate Shift) 问题，并具有一定的正则化效果。</li>
+<li><strong>特点</strong>: 常用于深度神经网络，可以提高模型的泛化能力和鲁棒性。</li>
+</ul></li>
+<li><p><strong>数据增强 (Data Augmentation)</strong>: 虽然前面已经作为模型优化策略单独列出，但数据增强也可以被视为一种正则化技术。</p>
+<ul>
+<li><strong>原理</strong>: 通过增加训练数据的多样性，使模型接触到更多不同的数据样本。</li>
+<li><strong>作用</strong>: 提高模型的泛化能力，减少模型对特定训练样本的过拟合。</li>
+<li><strong>特点</strong>: 特别适用于图像、文本和音频等数据，是一种有效的数据正则化方法。</li>
+</ul></li>
+<li><p><strong>模型剪枝 (Pruning)</strong>: 减小模型复杂度的技术，常用于决策树和神经网络。</p>
+<ul>
+<li><strong>决策树剪枝</strong>: 通过剪去决策树中不必要的节点，简化决策树结构，防止过拟合。</li>
+<li><strong>神经网络剪枝</strong>: 移除神经网络中不重要的连接或神经元，减小模型大小，提高模型效率，并具有一定的正则化效果。</li>
+<li><strong>方法</strong>: 可以基于权重大小、梯度大小或其他指标进行剪枝。</li>
+</ul></li>
+</ul>
+</section>
+<section id="总结" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="总结"><span class="header-section-number">6.4</span> 总结</h2>
+<ul>
+<li>模型评估是机器学习流程中至关重要的一步，它可以帮助我们了解模型性能、选择最佳模型、并指导模型改进。</li>
+<li>选择合适的评估指标取决于具体的机器学习任务类型。</li>
+<li>交叉验证可以更可靠地评估模型的泛化能力。</li>
+<li>超参数调优可以找到最佳的模型配置。</li>
+<li>模型优化是一个迭代过程，需要不断尝试不同的策略来提高模型性能。</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./04_supervised.html" class="pagination-link" aria-label="监督学习（下）">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">监督学习（下）</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./09_ts.html" class="pagination-link" aria-label="时间序列监督学习">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">时间序列监督学习</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
